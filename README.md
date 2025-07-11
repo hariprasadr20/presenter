@@ -1,6 +1,6 @@
 # Presenter: AI-Powered Presentation Generator
 
-**Presenter** is an innovative, AI-powered application designed to streamline and revolutionize the way presentations are created. By leveraging advanced natural language understanding and automated content generation, it enables users to generate high-quality presentations effortlessly — from slide content to compelling narratives — all with minimal manual input.
+**Presenter** is an innovative, AI-powered application designed to streamline and revolutionize the way presentations are created. By leveraging advanced natural language understanding and automated content generation, it enables users to generate high-quality presentations effortlessly from slide content to compelling narratives, all with minimal manual input.
 
 ## 🚀 Features
 
