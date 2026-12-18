@@ -1,78 +1,113 @@
-# Presenter: AI-Powered Presentation Generator
+# Presenter — AI-Powered Presentation Generator
 
-**Presenter** is an innovative, AI-powered application designed to streamline and revolutionize the way presentations are created. By leveraging advanced natural language understanding and automated content generation, it enables users to generate high-quality presentations effortlessly from slide content to compelling narratives, all with minimal manual input.
+Presenter is a command-line application that creates a presentation from a topic. Instead of writing every slide manually, the user supplies a topic and the application plans the slide sequence, reviews the outline, and generates individual slides and speaker notes. The project also includes a rendering pipeline for Mermaid diagrams, browser-based slides, and PDF export.
 
-## 🚀 Features
+## Features
 
-- **Automated Content Generation**  
-  Generate concise, relevant slide content using advanced language models (e.g., GPT-4o-mini).
+- Generates a presentation outline with a title and one central idea for each slide.
+- Reviews the outline and revises it once if the AI reviewer suggests changes.
+- Produces Markdown slide content and narration text using structured LLM responses.
+- Uses an event-driven LlamaIndex workflow with six configured slide-composition workers.
+- Passes neighboring slide information to the slide writer to help maintain a logical flow.
+- Reuses saved slide content and narration when available.
+- Renders Mermaid diagrams and assembles slides into an HTML presentation, with a PDF export step.
 
-- **Intelligent Structure Validation**  
-  Ensure logical flow and adherence to presentation best practices through AI-driven structure checks.
+## Technologies
 
-- **Compelling Narrative Creation**  
-  Craft impactful talking points and narrative guides for each slide.
+Python, LlamaIndex, OpenAI (GPT-4o-mini), Pydantic, asyncio, Markdown, Mermaid CLI, Markdown Slides (mdslides), and DeckTape.
 
-- **User-Friendly Interface**  
-  Intuitive and responsive design optimized for smooth navigation and interaction.
+## Project structure
 
-- **Customizable Output**  
-  Adjust tone, complexity, and style to suit your audience or presentation format.
+```text
+presenter_project/
+├── README.md
+└── presenter/
+    ├── agents/
+    │   ├── slide_maker.py
+    │   ├── structure_creater.py
+    │   ├── structure_updater.py
+    │   └── structure_validator.py
+    ├── models.py
+    ├── requirements.txt
+    ├── run.py
+    ├── utils.py
+    └── workflow.py
+```
 
-## 🧠 Technologies & Tools
+## Setup
 
-| Technology       | Purpose                                                           | Version               |
-|------------------|-------------------------------------------------------------------|------------------------|
-| OpenAI API       | Natural language processing & content generation                  | 1.0 / latest stable   |
-| Python           | Core application logic                                            | 3.11.10 / latest      |
-| Pydantic         | Data validation & config management                               | 2.10.0 / latest       |
-| llama_index      | AI workflow and structure management                              | 0.2.0 / latest        |
-| Typer            | CLI development                                                   | 0.10.0 / latest       |
-| Mermaid.js       | Visual diagrams & flowcharts (markdown)                           | 11.4.0 / latest       |
-| VS Code          | Code editing environment                                          | —                    |
-| Python venv      | Dependency & environment management                               | —                    |
-| Git + GitHub     | Version control & code hosting                                    | —                    |
-| Markdown + Word  | Project documentation and formatting                              | —                    |
+Use Python 3.11 and install Node.js and npm. The original dependency list uses older pinned LlamaIndex packages; use a separate Python environment to avoid conflicts with other projects.
 
-## 🛠 Installation
+From the repository root:
 
-1. **Clone the Repository**
-   ```bash
-   git clone https://github.com/Hariprasadreddyguntaka/presenter_project.git
-   cd presenter_project
-   ```
+```bash
+cd presenter
+python -m pip install -r requirements.txt
+```
 
-2. **Set Up Virtual Environment**
-    ```bash
-    python -m venv venv
-    source venv/bin/activate  # On Windows: venv\Scripts\activate
-    ```
+Install the external rendering tools. Markdown Slides is available from its [upstream repository](https://github.com/dadoomer/markdown-slides) (installation requires Git).
 
-3. **Install Dependicies**
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+python -m pip install git+https://gitlab.com/da_doomer/markdown-slides.git
+npm install -g @mermaid-js/mermaid-cli decktape
+```
 
-4. **Configure OpenAI API**
-   Create a .env file and add your API key:
-   ```ini 
-     OPENAI_API_KEY=your_api_key_here
-   ```
+Create a `.env` file inside `presenter/`:
 
-5. **Run the Application**
-   ```bash
-   python run.py "Your_topic_for_ppt_creation"
-   ```
+```dotenv
+OPENAI_API_KEY=your_api_key_here
+```
 
-## 📦 Usage
-Once you run the file, the Presenter will automatically generating slides, content, and narratives and then ectracting it into markdown and .html file.
+Keep the API key private. OpenAI API requests may incur usage charges.
 
-## 🔐 Security & Performance
-- Fast and efficient response times for real-time slide generation
-- Local environment deployment to ensure privacy and control over your data
-- Structured feedback and logging for debugging and UX enhancement
+### Rendering configuration
 
-## 👥 Target Users
-- Educators and Academic Professionals
-- Business Presenters and Corporate Trainers
-- Public Speakers and Coaches
+The original `workflow.py` contains machine-specific Windows paths for `mmdc.cmd` and `decktape.cmd`. Replace these with paths appropriate to your computer or resolve the commands using `shutil.which`. On Windows, `where mmdc` and `where decktape` can help locate the executables.
+
+The DeckTape argument list also contains adjacent string literals (`"new" "--screenshots"`), which Python concatenates. Replace the export invocation with a simpler command equivalent to:
+
+```bash
+decktape reveal path/to/output/index.html path/to/presentation.pdf
+```
+
+Check the installed DeckTape version's help for any additional flags. The HTML and PDF rendering tools must be installed and configured before the complete workflow can run.
+
+## Usage
+
+From inside the `presenter/` directory:
+
+```bash
+python run.py "Introduction to Cloud Computing"
+```
+
+Other example topics include `"Fundamentals of Machine Learning"` and `"Network Security and Intrusion Detection"`.
+
+The workflow writes generated files under `presentations/<topic>/`. When rendering succeeds, open `output/index.html` in a browser or view `presentation.pdf`. The Markdown template and per-slide narration files are also available. The project generates narration text, not synthesized audio, and does not export native PowerPoint files.
+
+## How the workflow works
+
+```mermaid
+flowchart TD
+    A[Enter presentation topic] --> B[Create slide outline]
+    B --> C[Review outline]
+    C -->|Needs revision| D[Refine outline]
+    C -->|Accept| E[Compose slides]
+    D --> E
+    E --> F[Combine Markdown and speaker notes]
+    F --> G[Render Mermaid diagrams]
+    G --> H[Render HTML slides]
+    H --> I[Export PDF]
+```
+
+## Current limitations
+
+- The application is a command-line tool, not a web application.
+- The outline is revised once when needed; there is no repeated validation loop.
+- Generated facts, diagrams and narration should be reviewed before presenting.
+- The original export code requires the path and argument fixes described above.
+- Output folders are based on the topic and can reuse earlier generated content. Use trusted local output folders only, as the workflow loads a pickled outline when one exists.
+- There are no sample rendered presentations in the provided source archive. Full rendering depends on external services and tools.
+
+## Future improvements
+
+A graphical interface, configurable AI models, slide templates, source citations and native PowerPoint export would make the tool more flexible.
